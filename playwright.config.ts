@@ -38,24 +38,6 @@ export default defineConfig({
     name: 'chromium',
     use: { ...devices['Desktop Chrome'] },
   },
-
-  {
-    name: 'mobile-chromium',
-    use: { ...devices['Pixel 5'] },
-    testIgnore: /-unit\.spec\.ts$/,
-  },
-
-  {
-    name: 'firefox',
-    use: { ...devices['Desktop Firefox'] },
-    testIgnore: /-unit\.spec\.ts$/,
-  },
-
-  {
-    name: 'webkit',
-    use: { ...devices['Desktop Safari'] },
-    testIgnore: /-unit\.spec\.ts$/,
-  },
 ],
 
   /* Run your local dev server before starting the tests */

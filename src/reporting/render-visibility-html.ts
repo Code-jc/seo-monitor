@@ -1,8 +1,8 @@
-import type { VisibilityReport } from './build-visibility-report';
+import type { VisibilityReport } from "./build-visibility-report";
 
 function formatDate(value: string | null): string {
   if (!value) {
-    return 'N/A';
+    return "N/A";
   }
 
   const date = new Date(value);
@@ -12,27 +12,27 @@ function formatDate(value: string | null): string {
   }
 
   return (
-    new Intl.DateTimeFormat('es-MX', {
-      timeZone: 'America/Mexico_City',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hourCycle: 'h23',
-    }).format(date) + ' (GMT-6)'
+    new Intl.DateTimeFormat("es-MX", {
+      timeZone: "America/Mexico_City",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).format(date) + " (GMT-6)"
   );
 }
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => {
     const entities: Record<string, string> = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
     };
 
     return entities[character]!;
@@ -42,48 +42,48 @@ function escapeHtml(value: string): string {
 export function renderVisibilityHtml(report: VisibilityReport): string {
   const positionChange =
     report.change.positionChange === null
-      ? 'N/A'
+      ? "N/A"
       : report.change.positionChange > 0
         ? `+${report.change.positionChange}`
         : String(report.change.positionChange);
 
   const latestStatus =
-  report.latest.status === 'success'
-    ? 'Encontrado'
-    : report.latest.status === 'not_found'
-      ? 'No encontrado en resultados consultados'
-      : report.latest.status === 'unresolved'
-        ? 'Posición no verificable'
-        : report.latest.status === 'blocked'
-          ? 'Medición bloqueada'
-          : 'Sin dato';
+    report.latest.status === "success"
+      ? "Encontrado"
+      : report.latest.status === "not_found"
+        ? "No encontrado en resultados consultados"
+        : report.latest.status === "unresolved"
+          ? "Posición no verificable"
+          : report.latest.status === "blocked"
+            ? "Medición bloqueada"
+            : "Sin dato";
 
   const latestPosition =
-  report.latest.position !== null
-    ? `#${report.latest.position}`
-    : report.latest.status === 'not_found'
-      ? 'Sin ranking'
-      : report.latest.status === 'unresolved'
-        ? 'No verificable'
-        : report.latest.status === 'blocked'
-          ? 'Medición bloqueada'
-          : 'Sin mediciones';
+    report.latest.position !== null
+      ? `#${report.latest.position}`
+      : report.latest.status === "not_found"
+        ? "Sin ranking"
+        : report.latest.status === "unresolved"
+          ? "No verificable"
+          : report.latest.status === "blocked"
+            ? "Medición bloqueada"
+            : "Sin mediciones";
 
   const baselinePosition =
     report.baseline.position !== null
       ? `#${report.baseline.position}`
-      : report.baseline.status === 'not_found'
-        ? 'Sin ranking'
-        : 'Sin dato';
+      : report.baseline.status === "not_found"
+        ? "Sin ranking"
+        : "Sin dato";
 
   const baselineDescription =
-    report.baseline.status === 'blocked'
-      ? 'Primera medición bloqueada'
-      : report.baseline.status === 'not_found'
-        ? 'No encontrado en la medición inicial'
-        : report.baseline.status === 'success'
-          ? 'Encontrado en la medición inicial'
-          : 'Sin medición inicial';
+    report.baseline.status === "blocked"
+      ? "Primera medición bloqueada"
+      : report.baseline.status === "not_found"
+        ? "No encontrado en la medición inicial"
+        : report.baseline.status === "success"
+          ? "Encontrado en la medición inicial"
+          : "Sin medición inicial";
 
   const technicalSeo = report.technicalSeo;
 
@@ -94,11 +94,11 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
   const technicalChecks = technicalSeo?.checks ?? [];
 
   const technicalBlockedCount = technicalChecks.filter(
-    (check) => check.status === 'blocked',
+    (check) => check.status === "blocked",
   ).length;
 
   const technicalFailedCount = technicalChecks.filter(
-    (check) => !check.passed && check.status !== 'blocked',
+    (check) => !check.passed && check.status !== "blocked",
   ).length;
 
   const technicalAuditDate = technicalSeo?.checkedAt
@@ -107,14 +107,14 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
 
   const technicalStatusText =
     technicalSeo === null
-      ? 'Sin revisión disponible'
+      ? "Sin revisión disponible"
       : technicalBlockedCount > 0 && technicalFailedCount > 0
         ? `${technicalFailedCount} fallidas · ${technicalBlockedCount} bloqueadas`
         : technicalBlockedCount > 0
           ? `${technicalBlockedCount} verificaciones bloqueadas (HTTP 429)`
           : technicalFailedCount > 0
             ? `${technicalFailedCount} verificaciones fallidas`
-            : 'Todas las verificaciones correctas';
+            : "Todas las verificaciones correctas";
 
   const baselineDate = formatDate(report.baseline.checkedAt);
 
@@ -123,11 +123,11 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
   const keywordSummaries = report.keywordSummaries ?? [];
 
   const brandRanking = keywordSummaries.find(
-  (summary) =>
-    summary.query === 'hotel casa malva' &&
-    summary.latest.status === 'success' &&
-    summary.latest.position !== null,
-);
+    (summary) =>
+      summary.query === "hotel casa malva" &&
+      summary.latest.status === "success" &&
+      summary.latest.position !== null,
+  );
 
   const primarySearchConsoleQuery = report.searchConsole?.queries.find(
     (query) => query.query === report.keyword,
@@ -136,37 +136,101 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
   const coverageText =
     report.latest.resultsReviewed != null
       ? `${report.latest.resultsReviewed} resultados únicos revisados`
-      : 'Sin cobertura registrada';
+      : "Sin cobertura registrada";
 
   const searchLimitText =
     report.latest.searchLimit != null
       ? `Límite de búsqueda: primeras ${report.latest.searchLimit} posiciones`
-      : 'Límite de búsqueda no registrado';
+      : "Límite de búsqueda no registrado";
 
   const pagesText =
     report.latest.pagesReviewed != null
       ? `${report.latest.pagesReviewed} páginas con resultados`
-      : 'Sin páginas registradas';
+      : "Sin páginas registradas";
 
   const readingText =
-    report.latest.status === 'success'
+    report.latest.status === "success"
       ? `El sitio oficial fue encontrado en la posición #${report.latest.position}. ${searchLimitText}.`
-      : report.latest.status === 'not_found'
+      : report.latest.status === "not_found"
         ? `El sitio oficial no apareció en los resultados consultados. ${searchLimitText}.`
-        : 'No hay una medición válida disponible.';
+        : "No hay una medición válida disponible.";
 
   const attemptWarning =
-  report.latestAttempt?.status === 'error' ||
-  report.latestAttempt?.status === 'blocked' ||
-  report.latestAttempt?.status === 'unresolved'
-    ? `Último intento sin medición válida: ${formatDate(
-        report.latestAttempt.checkedAt,
-      )}. ${
-        report.latestAttempt.status === 'unresolved'
-          ? 'Posición no verificable.'
-          : 'La consulta falló o fue bloqueada.'
-      } Se muestra la última medición válida disponible.`
-    : '';
+    report.latestAttempt?.status === "error" ||
+    report.latestAttempt?.status === "blocked" ||
+    report.latestAttempt?.status === "unresolved"
+      ? `Último intento sin medición válida: ${formatDate(
+          report.latestAttempt.checkedAt,
+        )}. ${
+          report.latestAttempt.status === "unresolved"
+            ? "Posición no verificable."
+            : "La consulta falló o fue bloqueada."
+        } Se muestra la última medición válida disponible.`
+      : "";
+
+  const technicalHistory = report.technicalSeoHistory ?? [];
+
+  const technicalHistoryChart =
+    technicalHistory.length > 0
+      ? technicalHistory
+          .map((audit) => {
+            const passed = audit.checks.filter((check) => check.passed).length;
+
+            const blocked = audit.checks.filter(
+              (check) => check.status === "blocked",
+            ).length;
+
+            const failed = audit.checks.filter(
+              (check) => !check.passed && check.status !== "blocked",
+            ).length;
+
+            const total = audit.total || audit.checks.length;
+
+            const passedWidth = total > 0 ? (passed / total) * 100 : 0;
+
+            const failedWidth = total > 0 ? (failed / total) * 100 : 0;
+
+            const blockedWidth = total > 0 ? (blocked / total) * 100 : 0;
+
+            return `
+            <div class="technical-chart-row">
+              <time
+                class="technical-chart-date"
+                datetime="${escapeHtml(audit.checkedAt)}"
+              >
+                ${escapeHtml(formatDate(audit.checkedAt))}
+              </time>
+
+              <div
+                class="technical-chart-bar"
+                role="img"
+                aria-label="${passed} aprobadas, ${failed} fallidas, ${blocked} bloqueadas"
+              >
+                ${
+                  passed > 0
+                    ? `<span class="technical-chart-segment technical-chart-passed" style="width: ${passedWidth}%"></span>`
+                    : ""
+                }
+                ${
+                  failed > 0
+                    ? `<span class="technical-chart-segment technical-chart-failed" style="width: ${failedWidth}%"></span>`
+                    : ""
+                }
+                ${
+                  blocked > 0
+                    ? `<span class="technical-chart-segment technical-chart-blocked" style="width: ${blockedWidth}%"></span>`
+                    : ""
+                }
+              </div>
+
+              <span class="technical-chart-count">
+                ${passed}/${total}
+              </span>
+            </div>
+          `;
+          })
+          .join("")
+      : "";
 
   return `
 <!DOCTYPE html>
@@ -594,6 +658,100 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
     line-height: 1.5;
 }
 
+/* Gráfica de evolución de auditorías técnicas */
+.technical-chart-card {
+    padding: 18px 20px;
+    margin: 16px 0;
+}
+
+.technical-chart-title {
+    font-size: 15px;
+    font-weight: 650;
+    margin-bottom: 16px;
+}
+
+.technical-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 18px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.technical-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.technical-legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+}
+
+.technical-chart-row {
+    display: grid;
+    grid-template-columns: 105px minmax(0, 1fr) 48px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.technical-chart-date {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.technical-chart-bar {
+    display: flex;
+    width: 100%;
+    height: 13px;
+    overflow: hidden;
+    border-radius: 5px;
+    background: #eee9e4;
+}
+
+.technical-chart-segment {
+    height: 100%;
+}
+
+.technical-chart-passed {
+    background: #26734d;
+}
+
+.technical-chart-failed {
+    background: #b84b42;
+}
+
+.technical-chart-blocked {
+    background: #a46b18;
+}
+
+.technical-chart-count {
+    text-align: right;
+    font-size: 11px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+    .technical-chart-card {
+        padding: 15px;
+    }
+
+    .technical-chart-row {
+        grid-template-columns: 78px minmax(0, 1fr) 38px;
+        gap: 7px;
+    }
+
+    .technical-chart-date {
+        font-size: 10px;
+    }
+}
+
+
 
         .check-list li {
             padding:
@@ -979,7 +1137,7 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
         ${
           attemptWarning
             ? `<p class="details status-warning">${attemptWarning}</p>`
-            : ''
+            : ""
         }
     </section>
 
@@ -994,12 +1152,12 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
 
     <div class="metric ${
       technicalSeo !== null && technicalPassed === technicalTotal
-        ? 'status-ok'
-        : 'status-warning'
+        ? "status-ok"
+        : "status-warning"
     }">
         ${
           technicalSeo === null
-            ? 'N/A'
+            ? "N/A"
             : `${technicalPassed} / ${technicalTotal}`
         }
     </div>
@@ -1012,7 +1170,7 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
         ${
           technicalAuditDate
             ? `Última revisión: ${escapeHtml(technicalAuditDate)}`
-            : 'Aún no se ha realizado una revisión'
+            : "Aún no se ha realizado una revisión"
         }
     </div>
 
@@ -1027,7 +1185,7 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
         ${
           primarySearchConsoleQuery?.position != null
             ? primarySearchConsoleQuery.position.toFixed(2)
-            : 'N/A'
+            : "N/A"
         }
     </div>
 
@@ -1035,7 +1193,7 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
         ${
           primarySearchConsoleQuery
             ? `${primarySearchConsoleQuery.clicks} clics · ${primarySearchConsoleQuery.impressions} impresiones`
-            : 'Sin datos de la consulta principal'
+            : "Sin datos de la consulta principal"
         }
         <br />
         Últimos 3 meses
@@ -1050,9 +1208,9 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
             </div>
 
             <div class="metric ${
-              report.latest.status === 'success'
-                ? 'status-ok'
-                : 'status-warning'
+              report.latest.status === "success"
+                ? "status-ok"
+                : "status-warning"
             }">
                 ${latestPosition}
             </div>
@@ -1082,8 +1240,8 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
 </div>
 
       ${
-  brandRanking
-    ? `
+        brandRanking
+          ? `
       <div class="card brand-ranking-card">
         <div class="label">
           Última posición confirmada · hotel casa malva
@@ -1100,8 +1258,8 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
         </div>
       </div>
     `
-    : ''
-}
+          : ""
+      }
     </section>
 
     <h2 class="section-title">
@@ -1126,13 +1284,13 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
                 ${
                   report.searchContext
                     ? `Última medición válida · ${
-                        report.searchContext.device === 'mobile'
-                          ? 'Móvil'
-                          : 'Escritorio'
+                        report.searchContext.device === "mobile"
+                          ? "Móvil"
+                          : "Escritorio"
                       } · País: ${escapeHtml(
                         report.searchContext.country,
                       )} · Idioma: ${escapeHtml(report.searchContext.language)}`
-                    : 'Sin condiciones de búsqueda registradas'
+                    : "Sin condiciones de búsqueda registradas"
                 }
             </div>
 
@@ -1160,7 +1318,7 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
                         ${
                           report.latest.position !== null
                             ? `#${report.latest.position}`
-                            : 'No encontrada'
+                            : "No encontrada"
                         }
                     </div>
 
@@ -1235,16 +1393,16 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
             </div>
 
             <div class="metric ${
-              report.latest.status === 'success'
-                ? 'status-ok'
-                : 'status-warning'
+              report.latest.status === "success"
+                ? "status-ok"
+                : "status-warning"
             }">
                 ${
-                  report.latest.status === 'success'
+                  report.latest.status === "success"
                     ? `#${report.latest.position}`
-                    : report.latest.status === 'not_found'
-                      ? 'Sin ranking'
-                      : 'Sin mediciones'
+                    : report.latest.status === "not_found"
+                      ? "Sin ranking"
+                      : "Sin mediciones"
                 }
             </div>
 
@@ -1299,46 +1457,46 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
                 const baseline =
                   summary.baseline.position !== null
                     ? `#${summary.baseline.position}`
-                    : summary.baseline.status === 'not_found'
-                      ? 'Sin ranking'
-                      : 'Sin mediciones';
+                    : summary.baseline.status === "not_found"
+                      ? "Sin ranking"
+                      : "Sin mediciones";
 
                 const current =
                   summary.latest.position !== null
                     ? `#${summary.latest.position}`
-                    : summary.latest.status === 'not_found'
-                      ? 'Sin ranking'
-                      : 'Sin mediciones';
+                    : summary.latest.status === "not_found"
+                      ? "Sin ranking"
+                      : "Sin mediciones";
 
                 const change =
                   summary.positionChange === null
-                    ? '—'
+                    ? "—"
                     : summary.positionChange > 0
                       ? `+${summary.positionChange}`
                       : String(summary.positionChange);
 
-                const found = summary.latest.status === 'success';
+                const found = summary.latest.status === "success";
 
                 const status = found
-  ? 'Encontrado'
-  : summary.latest.status === 'not_found'
-    ? summary.latest.searchLimit != null
-      ? `No encontrado hasta posición ${summary.latest.searchLimit}`
-      : 'No encontrado en resultados consultados'
-    : summary.latest.status === 'unresolved'
-      ? 'Posición no verificable'
-      : 'Sin dato';
+                  ? "Encontrado"
+                  : summary.latest.status === "not_found"
+                    ? summary.latest.searchLimit != null
+                      ? `No encontrado hasta posición ${summary.latest.searchLimit}`
+                      : "No encontrado en resultados consultados"
+                    : summary.latest.status === "unresolved"
+                      ? "Posición no verificable"
+                      : "Sin dato";
 
                 const failedAttempt =
-                    summary.latestAttempt?.status === 'error' ||
-                    summary.latestAttempt?.status === 'blocked' ||
-                    summary.latestAttempt?.status === 'unresolved';
+                  summary.latestAttempt?.status === "error" ||
+                  summary.latestAttempt?.status === "blocked" ||
+                  summary.latestAttempt?.status === "unresolved";
 
                 const history = summary.history ?? [];
 
                 const historyHtml =
                   history.length === 0
-                    ? ''
+                    ? ""
                     : `
                             <details class="keyword-history">
                                 <summary>
@@ -1348,21 +1506,23 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
                                     ${history
                                       .map((measurement) => {
                                         const statusText =
-  measurement.status === 'success'
-    ? 'Encontrado'
-    : measurement.status === 'not_found'
-      ? 'No encontrado en resultados consultados'
-      : measurement.status === 'unresolved'
-        ? 'Posición no verificable'
-        : measurement.status === 'blocked'
-          ? 'Medición bloqueada'
-          : 'Error de medición';
+                                          measurement.status === "success"
+                                            ? "Encontrado"
+                                            : measurement.status === "not_found"
+                                              ? "No encontrado en resultados consultados"
+                                              : measurement.status ===
+                                                  "unresolved"
+                                                ? "Posición no verificable"
+                                                : measurement.status ===
+                                                    "blocked"
+                                                  ? "Medición bloqueada"
+                                                  : "Error de medición";
 
                                         const positionText =
-                                          measurement.status === 'success' &&
+                                          measurement.status === "success" &&
                                           measurement.position !== null
                                             ? ` · #${measurement.position}`
-                                            : '';
+                                            : "";
 
                                         return `
                                             <li>
@@ -1375,7 +1535,7 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
                                             </li>
                                         `;
                                       })
-                                      .join('')}
+                                      .join("")}
                                 </ol>
                             </details>
                         `;
@@ -1402,7 +1562,7 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
 
                                     <td>
                                         <span class="keyword-status ${
-                                          found ? 'found' : ''
+                                          found ? "found" : ""
                                         }">
                                             ${status}
                                         </span>
@@ -1413,14 +1573,17 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
         ${formatDate(summary.latestAttempt!.checkedAt)}
 <br />
 Motivo: ${
-  summary.latestAttempt?.status === 'blocked'
-    ? 'Medición bloqueada'
-    : summary.latestAttempt?.status === 'unresolved'
-      ? 'Posición no verificable'
-      : 'Error de medición'
-}
+                                                summary.latestAttempt
+                                                  ?.status === "blocked"
+                                                  ? "Medición bloqueada"
+                                                  : summary.latestAttempt
+                                                        ?.status ===
+                                                      "unresolved"
+                                                    ? "Posición no verificable"
+                                                    : "Error de medición"
+                                              }
        </div>`
-                                            : ''
+                                            : ""
                                         }
                                     </td>
 
@@ -1433,7 +1596,7 @@ Motivo: ${
                                 </tr>
                             `;
               })
-              .join('')}
+              .join("")}
 
         </tbody>
 
@@ -1478,12 +1641,12 @@ Motivo: ${
                                     <td>${query.impressions}</td>
                                     <td>${query.previousImpressions}</td>
                                     <td>${query.ctr.toFixed(2)}%</td>
-                                    <td>${query.position?.toFixed(2) ?? 'Sin datos'}</td>
-                                    <td>${query.previousPosition?.toFixed(2) ?? 'Sin datos'}</td>
+                                    <td>${query.position?.toFixed(2) ?? "Sin datos"}</td>
+                                    <td>${query.previousPosition?.toFixed(2) ?? "Sin datos"}</td>
                                                             </tr>
                           `,
                         )
-                        .join('')
+                        .join("")
                     : `
                         <tr>
                             <td colspan="8">
@@ -1506,21 +1669,21 @@ Motivo: ${
             ? technicalChecks
                 .map((check) => {
                   const status =
-                    check.status ?? (check.passed ? 'passed' : 'failed');
+                    check.status ?? (check.passed ? "passed" : "failed");
 
                   const icon =
-                    status === 'passed'
-                      ? '✓'
-                      : status === 'blocked'
-                        ? '⏳'
-                        : '!';
+                    status === "passed"
+                      ? "✓"
+                      : status === "blocked"
+                        ? "⏳"
+                        : "!";
 
                   const description =
-                    status === 'passed'
-                      ? 'Correcto'
-                      : status === 'blocked'
-                        ? 'Medición bloqueada'
-                        : 'Falló';
+                    status === "passed"
+                      ? "Correcto"
+                      : status === "blocked"
+                        ? "Medición bloqueada"
+                        : "Falló";
 
                   return `
     <li>
@@ -1533,7 +1696,7 @@ Motivo: ${
     </li>
   `;
                 })
-                .join('')
+                .join("")
             : `
                     <li>
                         Sin auditoría técnica disponible
@@ -1541,6 +1704,38 @@ Motivo: ${
                 `
         }
     </ul>
+
+${
+  technicalHistoryChart
+    ? `
+    <div class="card technical-chart-card">
+      <div class="technical-chart-title">
+        Evolución de auditorías técnicas
+      </div>
+
+      <div class="technical-chart-legend">
+        <span class="technical-legend-item">
+          <span class="technical-legend-dot technical-chart-passed"></span>
+          Aprobadas
+        </span>
+
+        <span class="technical-legend-item">
+          <span class="technical-legend-dot technical-chart-failed"></span>
+          Fallidas
+        </span>
+
+        <span class="technical-legend-item">
+          <span class="technical-legend-dot technical-chart-blocked"></span>
+          Bloqueadas
+        </span>
+      </div>
+
+      ${technicalHistoryChart}
+    </div>
+    `
+    : ""
+}
+
 
         ${
           (report.technicalSeoHistory ?? []).length > 0
@@ -1569,29 +1764,29 @@ Motivo: ${
                                       .map(
                                         (check) => `
                                         <li>
-                                            ${check.passed ? '✓' : '!'}
+                                            ${check.passed ? "✓" : "!"}
                                             ${escapeHtml(check.label)}:
                                             ${
-                                              check.status === 'blocked'
-                                                ? 'Medición bloqueada'
+                                              check.status === "blocked"
+                                                ? "Medición bloqueada"
                                                 : check.passed
-                                                  ? 'Correcto'
-                                                  : 'Falló'
+                                                  ? "Correcto"
+                                                  : "Falló"
                                             }
                                         </li>
                                     `,
                                       )
-                                      .join('')}
+                                      .join("")}
                                 </ul>
                             </li>
                         `,
                           )
-                          .join('')}
+                          .join("")}
                     </ol>
                 </details>
             </div>
         `
-            : ''
+            : ""
         }
     <h2 class="section-title">
         Baseline vs actual
@@ -1644,7 +1839,7 @@ Motivo: ${
             </div>
 
             <div class="metric">
-                ${report.latest.resultsReviewed ?? 'N/A'}
+                ${report.latest.resultsReviewed ?? "N/A"}
             </div>
 
             <div class="details">
