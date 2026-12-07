@@ -1239,12 +1239,12 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
 
 </div>
 
-      ${
-        brandRanking
-          ? `
+        ${
+          brandRanking
+           ? `
       <div class="card brand-ranking-card">
         <div class="label">
-          Última posición confirmada · hotel casa malva
+          Última posición válida registrada · hotel casa malva
         </div>
 
         <div class="metric status-ok">
@@ -1254,7 +1254,9 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
         <div class="details">
           Google móvil · México
           <br />
-          ${formatDate(brandRanking.latest.checkedAt)}
+          Medición: ${formatDate(brandRanking.latest.checkedAt)}
+          <br />
+          Último resultado válido registrado; no es una medición en tiempo real.
         </div>
       </div>
     `
@@ -1470,6 +1472,9 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
                     : summary.latest.status === "not_found"
                       ? "Sin ranking"
                       : "Sin mediciones";
+                const measurementDate = summary.latest.checkedAt
+                    ? formatDate(summary.latest.checkedAt)
+                    : null;
                 const domainRanking =
                     summary.latest.domainMatchedPosition !== null &&
                     summary.latest.domainMatchedPosition !== undefined
@@ -1478,7 +1483,10 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
 
                 const change =
                   summary.positionChange === null
-                    ? "—"
+                    ? summary.baseline.status === "not_found" &&
+                      summary.latest.status === "success"
+                      ? "Nuevo ranking"
+                      : "—"
                     : summary.positionChange > 0
                       ? `+${summary.positionChange}`
                       : String(summary.positionChange);
@@ -1552,9 +1560,9 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
                                 <tr>
 
                                     <td class="keyword-name">
-    ${escapeHtml(summary.query)}
-    ${historyHtml}
-</td>
+                                        ${escapeHtml(summary.query)}
+                                        ${historyHtml}
+                                    </td>
 
                                     <td>
                                         ${baseline}
@@ -1562,6 +1570,13 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
 
                                     <td class="keyword-position">
                                         ${current}
+                                        <div class="details">
+                                            ${
+                                              measurementDate
+                                                ? `Medición: ${escapeHtml(measurementDate)}`
+                                                : 'Pendiente de actualización'
+                                            }
+                                        </div>
                                     </td>
 
                                     <td class="keyword-domain-position">
