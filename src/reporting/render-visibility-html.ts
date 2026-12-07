@@ -1437,6 +1437,10 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
                 </th>
 
                 <th>
+                    Ranking del dominio
+                </th>
+
+                <th>
                     Cambio
                 </th>
 
@@ -1460,13 +1464,17 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
                     : summary.baseline.status === "not_found"
                       ? "Sin ranking"
                       : "Sin mediciones";
-
                 const current =
                   summary.latest.position !== null
                     ? `#${summary.latest.position}`
                     : summary.latest.status === "not_found"
                       ? "Sin ranking"
                       : "Sin mediciones";
+                const domainRanking =
+                    summary.latest.domainMatchedPosition !== null &&
+                    summary.latest.domainMatchedPosition !== undefined
+                        ? `#${summary.latest.domainMatchedPosition}`
+                        : "Dominio no encontrado";
 
                 const change =
                   summary.positionChange === null
@@ -1554,6 +1562,18 @@ export function renderVisibilityHtml(report: VisibilityReport): string {
 
                                     <td class="keyword-position">
                                         ${current}
+                                    </td>
+
+                                    <td class="keyword-domain-position">
+                                        ${
+                                            summary.latest.domainMatchedUrl
+                                                ? `<a href="${escapeHtml(summary.latest.domainMatchedUrl)}"
+                                                    target="_blank"
+                                                    rel="noopener noreferrer">
+                                                    ${domainRanking}
+                                                </a>`
+                                                : domainRanking
+                                        }
                                     </td>
 
                                     <td>

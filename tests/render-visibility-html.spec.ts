@@ -10,6 +10,7 @@ import { getKeywordVisibilitySummaries } from '../src/visibility/get-keyword-vis
 import { getVisibilitySummary } from '../src/visibility/get-visibility-summary';
 import { buildVisibilityReport } from '../src/reporting/build-visibility-report';
 import { renderVisibilityHtml } from '../src/reporting/render-visibility-html';
+import type { VisibilityResult } from '../src/types/search-visibility';
 
 test('Render Casa Malva visibility HTML', async ({ page }) => {
   const summary = getVisibilitySummary(primaryResults);
@@ -254,4 +255,56 @@ test('Show unresolved warning for keyword without losing last valid position', a
     'Último intento sin medición válida',
   );
   await expect(keywordRow).toContainText('Posición no verificable');
+});
+
+test('Show domain ranking when homepage is not found', async ({ page }) => {
+  const domainResult: VisibilityResult = {
+    siteId: 'casa-malva',
+    provider: 'google',
+    query: primaryQuery,
+    country: 'MX',
+    language: 'es',
+    device: 'mobile',
+    targetId: 'website',
+    targetType: 'website',
+    status: 'not_found',
+    found: false,
+    position: null,
+    resultPage: null,
+    matchedUrl: null,
+    matchedTitle: null,
+    domainMatchedUrl: 'https://hotelcasamalvagto.com/suite-king/',
+    domainMatchedPosition: 6,
+    searchUrl: null,
+    checkedAt: '2026-12-06T12:00:00Z',
+    runId: 'domain-ranking-test',
+  };
+
+  const report = buildVisibilityReport(
+    casaMalvaConfig,
+    primaryQuery,
+    getVisibilitySummary([domainResult]),
+  );
+
+  report.keywordSummaries = getKeywordVisibilitySummaries([domainResult]);
+
+  await page.setContent(renderVisibilityHtml(report));
+
+  const keywordRow = page
+    .locator('td.keyword-name')
+    .filter({ hasText: primaryQuery })
+    .locator('xpath=..');
+
+  await expect(keywordRow.locator('.keyword-position')).toContainText(
+    'Sin ranking',
+  );
+
+  const domainCell = keywordRow.locator('.keyword-domain-position');
+
+  await expect(domainCell).toContainText('#6');
+
+  await expect(domainCell.locator('a')).toHaveAttribute(
+    'href',
+    'https://hotelcasamalvagto.com/suite-king/',
+  );
 });
