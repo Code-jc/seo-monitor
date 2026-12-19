@@ -13,6 +13,8 @@ export interface KeywordVisibilitySummary {
         checkedAt: string;
         status: VisibilityResult["status"];
         position: number | null;
+        domainMatchedUrl?: string | null;
+        domainMatchedPosition?: number | null;
     }[];
 
     baseline: {
@@ -28,6 +30,7 @@ export interface KeywordVisibilitySummary {
     };
 
     latest: {
+        searchLimit?: number | null;
         status:
         | VisibilityResult["status"]
         | null;
@@ -37,6 +40,8 @@ export interface KeywordVisibilitySummary {
 
         checkedAt:
         string | null;
+        domainMatchedUrl?: string | null;
+        domainMatchedPosition?: number | null;
     };
 
     latestAttempt?: {
@@ -101,13 +106,13 @@ export function getKeywordVisibilitySummaries(
             return {
                 query,
 
-                history: orderedResults.map(
-                    (result) => ({
-                        checkedAt: result.checkedAt,
-                        status: result.status,
-                        position: result.position,
-                    })
-                ),
+                history: orderedResults.map((result) => ({
+                    checkedAt: result.checkedAt,
+                    status: result.status,
+                    position: result.position,
+                    domainMatchedUrl: result.domainMatchedUrl ?? null,
+                    domainMatchedPosition: result.domainMatchedPosition ?? null,
+                })),
 
                 latestAttempt: summary.latestAttempt
                     ? {
@@ -134,6 +139,7 @@ export function getKeywordVisibilitySummaries(
                 },
 
                 latest: {
+                    searchLimit: summary.latest?.searchLimit ?? null,
                     status:
                         summary.latest
                             ?.status ??
@@ -148,6 +154,10 @@ export function getKeywordVisibilitySummaries(
                         summary.latest
                             ?.checkedAt ??
                         null,
+                    domainMatchedUrl: summary.latest?.domainMatchedUrl ?? null,
+
+                    domainMatchedPosition:
+                        summary.latest?.domainMatchedPosition ?? null,
                 },
 
                 positionChange:

@@ -1,3 +1,4 @@
+
 import { expect, test } from '@playwright/test';
 import { casaMalvaConfig } from '../config/sites/casa-malva';
 import {
@@ -10,6 +11,7 @@ import { getKeywordVisibilitySummaries } from '../src/visibility/get-keyword-vis
 import { getVisibilitySummary } from '../src/visibility/get-visibility-summary';
 import { buildVisibilityReport } from '../src/reporting/build-visibility-report';
 import { renderVisibilityHtml } from '../src/reporting/render-visibility-html';
+import type { VisibilityResult } from '../src/types/search-visibility';
 
 test('Render Casa Malva visibility HTML', async ({ page }) => {
   const summary = getVisibilitySummary(primaryResults);
@@ -20,13 +22,9 @@ test('Render Casa Malva visibility HTML', async ({ page }) => {
   const html = renderVisibilityHtml(report);
 
   expect(html).toContain('HOTEL CASA MALVA GUANAJUATO');
-
   expect(html).toContain('hotel casa malva guanajuato');
-
   expect(html).toContain('Mediciones válidas');
-
   expect(html).toContain('totales');
-
   expect(html).toContain('casa malva guanajuato');
   expect(html).toContain('#18');
   expect(html).toContain('#8');
@@ -170,4 +168,138 @@ test('Distinguish blocked technical checks from SEO failures', async ({
 
   await expect(siteStatus).toContainText('1 / 3');
   await expect(siteStatus).toContainText('1 fallidas · 1 bloqueadas');
+});
+
+test('Render unresolved visibility status', async ({ page }) => {
+  const unresolvedMeasurement = {
+    ...primaryResults[primaryResults.length - 1],
+    status: 'unresolved' as const,
+    found: false,
+    position: null,
+    resultPage: null,
+    matchedUrl: null,
+    matchedTitle: null,
+    checkedAt: '2026-11-18T05:00:00Z',
+  };
+
+  const summary = getVisibilitySummary([
+    ...primaryResults,
+    unresolvedMeasurement,
+  ]);
+
+  const report = buildVisibilityReport(
+    casaMalvaConfig,
+    primaryQuery,
+    summary,
+  );
+
+  await page.setContent(renderVisibilityHtml(report));
+
+  await expect(page.locator('body')).toContainText(
+    'Posición no verificable',
+  );
+
+  await expect(page.locator('.summary-grid')).toContainText('#8');
+
+  await expect(page.locator('.hero .status-warning')).toContainText(
+    'Posición no verificable',
+  );
+
+  await expect(page.locator('.hero .status-warning')).toContainText(
+    'Se muestra la última medición válida disponible',
+  );
+});
+
+test('Show unresolved warning for keyword without losing last valid position', async ({
+  page,
+}) => {
+  const unresolvedMeasurement = {
+    ...primaryResults[primaryResults.length - 1],
+    status: 'unresolved' as const,
+    found: false,
+    position: null,
+    resultPage: null,
+    matchedUrl: null,
+    matchedTitle: null,
+    checkedAt: '2026-11-18T05:00:00Z',
+  };
+
+  const report = buildVisibilityReport(
+    casaMalvaConfig,
+    primaryQuery,
+    getVisibilitySummary(primaryResults),
+  );
+
+  report.keywordSummaries = getKeywordVisibilitySummaries([
+    ...visibilityResults,
+    unresolvedMeasurement,
+  ]);
+
+  await page.setContent(renderVisibilityHtml(report));
+
+  const keywordRow = page
+    .locator('tr')
+    .filter({
+      has: page.locator('td.keyword-name', {
+        hasText: primaryQuery,
+      }),
+    });
+
+  await expect(keywordRow).toContainText('#8');
+  await expect(keywordRow).toContainText(
+    'Último intento sin medición válida',
+  );
+  await expect(keywordRow).toContainText('Posición no verificable');
+});
+
+test('Show domain ranking when homepage is not found', async ({ page }) => {
+  const domainResult: VisibilityResult = {
+    siteId: 'casa-malva',
+    provider: 'google',
+    query: primaryQuery,
+    country: 'MX',
+    language: 'es',
+    device: 'mobile',
+    targetId: 'website',
+    targetType: 'website',
+    status: 'not_found',
+    found: false,
+    position: null,
+    resultPage: null,
+    matchedUrl: null,
+    matchedTitle: null,
+    domainMatchedUrl: 'https://hotelcasamalvagto.com/suite-king/',
+    domainMatchedPosition: 6,
+    searchUrl: null,
+    checkedAt: '2026-12-06T12:00:00Z',
+    runId: 'domain-ranking-test',
+  };
+
+  const report = buildVisibilityReport(
+    casaMalvaConfig,
+    primaryQuery,
+    getVisibilitySummary([domainResult]),
+  );
+
+  report.keywordSummaries = getKeywordVisibilitySummaries([domainResult]);
+
+  await page.setContent(renderVisibilityHtml(report));
+
+  const keywordRow = page
+    .locator('td.keyword-name')
+    .filter({ hasText: primaryQuery })
+    .locator('xpath=..');
+
+  await expect(keywordRow.locator('.keyword-position')).toContainText(
+    'Sin ranking',
+  );
+
+  const domainCell = keywordRow.locator('.keyword-domain-position');
+
+  await expect(domainCell).toContainText('#6');
+
+  await expect(domainCell.locator('a')).toHaveAttribute(
+    'href',
+    'https://hotelcasamalvagto.com/suite-king/',
+  );
 });

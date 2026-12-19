@@ -3,25 +3,64 @@ import {
   test,
   type APIRequestContext,
   type APIResponse,
-} from '@playwright/test';
+} from "@playwright/test";
 
-import { casaMalvaConfig } from '../config/sites/casa-malva';
-import { saveTechnicalSeoResult } from '../src/storage/save-technical-seo-result';
-import type { TechnicalSeoCheck } from '../src/types/technical-seo';
-import { extractPageSeo } from '../src/seo/extract-page-seo';
+import { casaMalvaConfig } from "../config/sites/casa-malva";
+import { saveTechnicalSeoResult } from "../src/storage/save-technical-seo-result";
+import type { TechnicalSeoCheck } from "../src/types/technical-seo";
+import { extractPageSeo } from "../src/seo/extract-page-seo";
+
+import { getBlockedUntil, registerRateLimit } from "../src/seo/seo-rate-limit";
 
 /*
  * Technical SEO audit configuration
  */
 const REQUEST_INTERVAL_MS = 3_000;
-const MAX_RETRIES = 2;
-const MAX_RETRY_AFTER_MS = 60_000;
 const TEST_TIMEOUT_MS = 150_000;
 
 let lastRequestAt = 0;
 
+function currentBlockedUntil(): number {
+  return getBlockedUntil(casaMalvaConfig.id);
+}
+
+class SeoRateLimitError extends Error {
+  constructor(
+    public readonly url: string,
+    public readonly retryAfter: string,
+  ) {
+    super(`SEO audit BLOCKED: HTTP 429 | ${url} | Retry-After: ${retryAfter}`);
+    this.name = "SeoRateLimitError";
+  }
+}
+
+function ensureNotBlocked(): void {
+  const blockedUntil = currentBlockedUntil();
+
+  if (Date.now() < blockedUntil) {
+    throw new SeoRateLimitError(
+      casaMalvaConfig.baseUrl,
+      String(Math.ceil((blockedUntil - Date.now()) / 1000)),
+    );
+  }
+}
+
+function skipIfRateLimited(): void {
+  const remainingMs = currentBlockedUntil() - Date.now();
+
+  test.skip(
+    remainingMs > 0,
+    `SEO audit blocked by HTTP 429. Retry in ${Math.ceil(
+      Math.max(0, remainingMs) / 1000,
+    )} seconds.`,
+  );
+}
+
 // Override the global fullyParallel setting for this file.
-test.describe.configure({ mode: 'default' });
+test.describe.configure({
+  mode: "default",
+  retries: 0,
+});
 
 test.setTimeout(TEST_TIMEOUT_MS);
 
@@ -36,52 +75,32 @@ async function getWithRateLimit(
   request: APIRequestContext,
   url: string,
 ): Promise<APIResponse> {
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    const elapsed = Date.now() - lastRequestAt;
+  ensureNotBlocked();
 
-    if (elapsed < REQUEST_INTERVAL_MS) {
-      await wait(REQUEST_INTERVAL_MS - elapsed);
-    }
+  const elapsed = Date.now() - lastRequestAt;
 
-    lastRequestAt = Date.now();
-
-    const response = await request.get(url, {
-      failOnStatusCode: false,
-      timeout: 20_000,
-    });
-
-    if (response.status() !== 429) {
-      return response;
-    }
-
-    const retryAfter = response.headers()['retry-after'];
-
-    let waitMs = 15_000 * (attempt + 1);
-
-    if (retryAfter) {
-      const seconds = Number(retryAfter);
-
-      waitMs = Number.isFinite(seconds)
-        ? seconds * 1_000
-        : Date.parse(retryAfter) - Date.now();
-    }
-
-    console.warn(
-      `[BLOCKED] HTTP 429: ${url} | Attempt ${attempt + 1}/${MAX_RETRIES + 1}`,
-    );
-
-    if (
-      attempt === MAX_RETRIES ||
-      !Number.isFinite(waitMs) ||
-      waitMs > MAX_RETRY_AFTER_MS
-    ) {
-      return response;
-    }
-
-    await wait(Math.max(1_000, waitMs));
+  if (elapsed < REQUEST_INTERVAL_MS) {
+    await wait(REQUEST_INTERVAL_MS - elapsed);
   }
 
-  throw new Error('Unexpected retry state');
+  ensureNotBlocked();
+  lastRequestAt = Date.now();
+
+  const response = await request.get(url, {
+    failOnStatusCode: false,
+    timeout: 20_000,
+    maxRetries: 0,
+  });
+
+  if (response.status() === 429) {
+    registerRateLimit(
+      casaMalvaConfig.id,
+      url,
+      response.headers()["retry-after"] ?? "3600",
+    );
+  }
+
+  return response;
 }
 
 function isBlocked(status: number): boolean {
@@ -92,22 +111,24 @@ function isBlocked(status: number): boolean {
  * Technical SEO baseline
  */
 test.describe(`SEO Audit: ${casaMalvaConfig.name}`, () => {
-  test('technical SEO baseline', async ({ page, request }, testInfo) => {
+  test("technical SEO baseline", async ({ page, request }, testInfo) => {
     test.skip(
-      testInfo.project.name !== 'chromium',
-      'El baseline SEO solo se registra en Chromium',
+      testInfo.project.name !== "chromium",
+      "El baseline SEO solo se registra en Chromium",
     );
 
     const monitoredPage = casaMalvaConfig.pages[0];
 
     if (!monitoredPage) {
-      throw new Error('No monitored page configured.');
+      throw new Error("No monitored page configured.");
     }
 
     const url = new URL(monitoredPage.path, casaMalvaConfig.baseUrl).toString();
 
+    skipIfRateLimited();
+
     const response = await page.goto(url, {
-      waitUntil: 'domcontentloaded',
+      waitUntil: "domcontentloaded",
       timeout: 30_000,
     });
 
@@ -117,7 +138,64 @@ test.describe(`SEO Audit: ${casaMalvaConfig.name}`, () => {
     const httpStatus = response?.status() ?? null;
 
     if (httpStatus === 429) {
-      throw new Error(`SEO baseline BLOCKED: HTTP 429 | ${url}`);
+      const retryAfter = response?.headers()["retry-after"] ?? "3600";
+
+      const blockedUntil = registerRateLimit(
+        casaMalvaConfig.id,
+        url,
+        retryAfter,
+      );
+
+      const checks: TechnicalSeoCheck[] = [
+        { id: "http", label: "HTTP 200", passed: false, status: "blocked" },
+        {
+          id: "title",
+          label: "Title correcto",
+          passed: false,
+          status: "blocked",
+        },
+        { id: "h1", label: "H1 correcto", passed: false, status: "blocked" },
+        {
+          id: "canonical",
+          label: "Canonical",
+          passed: false,
+          status: "blocked",
+        },
+        {
+          id: "indexability",
+          label: "Indexable",
+          passed: false,
+          status: "blocked",
+        },
+        { id: "robots", label: "robots.txt", passed: false, status: "blocked" },
+        {
+          id: "sitemap",
+          label: "Sitemap XML",
+          passed: false,
+          status: "blocked",
+        },
+      ];
+
+      const result = {
+        siteId: casaMalvaConfig.id,
+        checkedAt: new Date().toISOString(),
+        passed: 0,
+        total: checks.length,
+        checks,
+      };
+
+      saveTechnicalSeoResult(result);
+
+      console.warn(
+        `[INCOMPLETE] Technical SEO audit: HTTP 429 | ${url} | Blocked until ${new Date(blockedUntil).toISOString()}`,
+      );
+
+      test.skip(
+        true,
+        `Technical SEO audit incomplete: HTTP 429 | Retry-After: ${retryAfter}`,
+      );
+
+      return;
     }
 
     const httpPassed = httpStatus === 200;
@@ -140,11 +218,11 @@ test.describe(`SEO Audit: ${casaMalvaConfig.name}`, () => {
     /*
      * H1
      */
-    const h1 = page.locator('h1').first();
+    const h1 = page.locator("h1").first();
 
     const h1Visible = await h1.isVisible().catch(() => false);
 
-    const actualH1 = h1Visible ? ((await h1.textContent())?.trim() ?? '') : '';
+    const actualH1 = h1Visible ? ((await h1.textContent())?.trim() ?? "") : "";
 
     const h1Passed = monitoredPage.expectedH1
       ? h1Visible && actualH1 === monitoredPage.expectedH1
@@ -158,7 +236,7 @@ test.describe(`SEO Audit: ${casaMalvaConfig.name}`, () => {
     const canonicalUrl = await page
       .locator('link[rel="canonical"]')
       .first()
-      .getAttribute('href')
+      .getAttribute("href")
       .catch(() => null);
 
     const canonicalPassed = Boolean(canonicalUrl);
@@ -171,14 +249,14 @@ test.describe(`SEO Audit: ${casaMalvaConfig.name}`, () => {
     const robotsContent = await page
       .locator('meta[name="robots"]')
       .first()
-      .getAttribute('content')
+      .getAttribute("content")
       .catch(() => null);
 
-    const robots = robotsContent?.toLowerCase() ?? '';
+    const robots = robotsContent?.toLowerCase() ?? "";
 
     const hasNoIndex = robots
-      .split(',')
-      .some((directive) => directive.trim() === 'noindex');
+      .split(",")
+      .some((directive) => directive.trim() === "noindex");
 
     const shouldBeIndexable = monitoredPage.shouldBeIndexable;
 
@@ -197,7 +275,7 @@ test.describe(`SEO Audit: ${casaMalvaConfig.name}`, () => {
      * robots.txt
      */
     const robotsUrl = new URL(
-      '/robots.txt',
+      "/robots.txt",
       casaMalvaConfig.baseUrl,
     ).toString();
 
@@ -219,17 +297,27 @@ test.describe(`SEO Audit: ${casaMalvaConfig.name}`, () => {
      * Sitemap
      */
     const sitemapUrl = new URL(
-      '/sitemap_index.xml',
+      "/sitemap_index.xml",
       casaMalvaConfig.baseUrl,
     ).toString();
 
-    const sitemapResponse = await getWithRateLimit(request, sitemapUrl);
+    let sitemapStatus: number | null = null;
+    let sitemapBlocked = false;
+    let sitemapPassed = false;
 
-    const sitemapStatus = sitemapResponse.status();
+    if (Date.now() < currentBlockedUntil()) {
+      sitemapBlocked = true;
 
-    const sitemapBlocked = isBlocked(sitemapStatus);
+      console.warn(
+        "[BLOCKED] Sitemap not requested: active HTTP 429 suspension",
+      );
+    } else {
+      const sitemapResponse = await getWithRateLimit(request, sitemapUrl);
 
-    const sitemapPassed = sitemapStatus >= 200 && sitemapStatus < 400;
+      sitemapStatus = sitemapResponse.status();
+      sitemapBlocked = isBlocked(sitemapStatus);
+      sitemapPassed = sitemapStatus >= 200 && sitemapStatus < 400;
+    }
 
     if (!sitemapBlocked) {
       expect
@@ -242,45 +330,51 @@ test.describe(`SEO Audit: ${casaMalvaConfig.name}`, () => {
      */
     const checks: TechnicalSeoCheck[] = [
       {
-        id: 'http',
-        label: 'HTTP 200',
+        id: "http",
+        label: "HTTP 200",
         passed: httpPassed,
+        status: httpPassed ? "passed" : "failed",
       },
       {
-        id: 'title',
-        label: 'Title correcto',
+        id: "title",
+        label: "Title correcto",
         passed: titlePassed,
+        status: titlePassed ? "passed" : "failed",
       },
       {
-        id: 'h1',
-        label: 'H1 correcto',
+        id: "h1",
+        label: "H1 correcto",
         passed: h1Passed,
+        status: h1Passed ? "passed" : "failed",
       },
       {
-        id: 'canonical',
-        label: 'Canonical',
+        id: "canonical",
+        label: "Canonical",
         passed: canonicalPassed,
+        status: canonicalPassed ? "passed" : "failed",
       },
       {
-        id: 'indexability',
-        label: 'Indexable',
+        id: "indexability",
+        label: "Indexable",
         passed: indexabilityPassed,
+        status: indexabilityPassed ? "passed" : "failed",
       },
+
       {
-        id: 'robots',
-        label: 'robots.txt',
+        id: "robots",
+        label: "robots.txt",
         passed: robotsPassed,
-        status: robotsBlocked ? 'blocked' : robotsPassed ? 'passed' : 'failed',
+        status: robotsBlocked ? "blocked" : robotsPassed ? "passed" : "failed",
       },
       {
-        id: 'sitemap',
-        label: 'Sitemap XML',
+        id: "sitemap",
+        label: "Sitemap XML",
         passed: sitemapPassed,
         status: sitemapBlocked
-          ? 'blocked'
+          ? "blocked"
           : sitemapPassed
-            ? 'passed'
-            : 'failed',
+            ? "passed"
+            : "failed",
       },
     ];
 
@@ -296,9 +390,9 @@ test.describe(`SEO Audit: ${casaMalvaConfig.name}`, () => {
 
     saveTechnicalSeoResult(result);
 
-    console.log('Technical SEO:', result);
+    console.log("Technical SEO:", result);
 
-    console.log('SEO page baseline:', {
+    console.log("SEO page baseline:", {
       page: monitoredPage.name,
       url,
       httpStatus,
@@ -312,14 +406,24 @@ test.describe(`SEO Audit: ${casaMalvaConfig.name}`, () => {
 
     /*
      * A blocked audit must not be reported as passed.
-     * Save the result first, then fail the test clearly.
+     * Save the incomplete result before skipping the test.
      */
     if (robotsBlocked || sitemapBlocked) {
-      throw new Error(
-        `SEO AUDIT INCOMPLETE: ${
-          robotsBlocked ? `robots.txt HTTP ${robotsStatus}` : ''
-        } ${sitemapBlocked ? `sitemap HTTP ${sitemapStatus}` : ''}`.trim(),
+      const blockedResources = [
+        robotsBlocked ? `robots.txt HTTP ${robotsStatus}` : "",
+        sitemapBlocked ? `sitemap HTTP ${sitemapStatus}` : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
+
+      console.warn(`[INCOMPLETE] Technical SEO audit: ${blockedResources}`);
+
+      test.skip(
+        true,
+        `SEO audit incomplete due to HTTP 429: ${blockedResources}`,
       );
+
+      return;
     }
   });
 });
@@ -327,9 +431,11 @@ test.describe(`SEO Audit: ${casaMalvaConfig.name}`, () => {
 /*
  * Individual page SEO validation
  */
-test.describe('SEO Audit: individual pages', () => {
+test.describe("SEO Audit: individual pages", () => {
   for (const monitoredPage of casaMalvaConfig.pages) {
     test(`${monitoredPage.name} - SEO validation`, async ({ request }) => {
+      skipIfRateLimited();
+
       const url = new URL(
         monitoredPage.path,
         casaMalvaConfig.baseUrl,
@@ -340,11 +446,18 @@ test.describe('SEO Audit: individual pages', () => {
       const status = response.status();
 
       if (isBlocked(status)) {
-        throw new Error(
-          `SEO audit BLOCKED: HTTP ${status} | ${url} | Retry-After: ${
-            response.headers()['retry-after'] ?? 'unknown'
-          }`,
+        const retryAfter = response.headers()["retry-after"] ?? "unknown";
+
+        console.warn(
+          `[BLOCKED] ${url} | HTTP ${status} | Retry-After: ${retryAfter}`,
         );
+
+        test.skip(
+          true,
+          `SEO audit skipped: HTTP 429 | ${url} | Retry-After: ${retryAfter}`,
+        );
+
+        return;
       }
 
       expect(status, `Invalid HTTP status: ${url}`).toBe(200);
@@ -359,7 +472,7 @@ test.describe('SEO Audit: individual pages', () => {
       /*
        * Title
        */
-      expect.soft(seo.title, `Empty title: ${url}`).not.toBe('');
+      expect.soft(seo.title, `Empty title: ${url}`).not.toBe("");
 
       if (monitoredPage.expectedTitle) {
         expect
@@ -372,7 +485,7 @@ test.describe('SEO Audit: individual pages', () => {
        */
       expect.soft(seo.h1Count, `Expected one H1: ${url}`).toBe(1);
 
-      expect.soft(seo.h1, `Empty H1: ${url}`).not.toBe('');
+      expect.soft(seo.h1, `Empty H1: ${url}`).not.toBe("");
 
       if (monitoredPage.expectedH1) {
         expect
@@ -396,7 +509,7 @@ test.describe('SEO Audit: individual pages', () => {
           .toBe(!monitoredPage.shouldBeIndexable);
       }
 
-      console.log('SEO Page Audit:', seo);
+      console.log("SEO Page Audit:", seo);
     });
   }
 });

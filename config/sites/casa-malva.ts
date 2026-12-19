@@ -66,8 +66,18 @@ export const casaMalvaConfig = {
 
   keywords: [
     {
+      query: 'casa malva',
+      targetPath: '/',
+      maxPosition: 20,
+      device: 'mobile',
+      country: 'MX',
+      language: 'es',
+      location: 'Guanajuato, Guanajuato, Mexico',
+    },
+    {
       query: 'hotel casa malva guanajuato',
       targetPath: '/',
+      maxPosition: 20,
       device: 'mobile',
       country: 'MX',
       language: 'es',
@@ -76,6 +86,7 @@ export const casaMalvaConfig = {
     {
       query: 'casa malva guanajuato',
       targetPath: '/',
+      maxPosition: 20,
       device: 'mobile',
       country: 'MX',
       language: 'es',
@@ -84,6 +95,7 @@ export const casaMalvaConfig = {
     {
       query: 'hotel en guanajuato',
       targetPath: '/',
+      maxPosition: 20,
       device: 'mobile',
       country: 'MX',
       language: 'es',
@@ -92,6 +104,7 @@ export const casaMalvaConfig = {
     {
       query: 'hotel cerca del museo de las momias',
       targetPath: '/',
+      maxPosition: 20,
       device: 'mobile',
       country: 'MX',
       language: 'es',
@@ -100,6 +113,43 @@ export const casaMalvaConfig = {
     {
       query: 'hotel con estacionamiento en guanajuato',
       targetPath: '/',
+      maxPosition: 20,
+      device: 'mobile',
+      country: 'MX',
+      language: 'es',
+      location: 'Guanajuato, Guanajuato, Mexico',
+    },
+    {
+      query: 'casa malva sweet stay',
+      targetPath: '/',
+      maxPosition: 20,
+      device: 'mobile',
+      country: 'MX',
+      language: 'es',
+      location: 'Guanajuato, Guanajuato, Mexico',
+    },
+    {
+      query: 'hotel casa malva',
+      targetPath: '/',
+      maxPosition: 20,
+      device: 'mobile',
+      country: 'MX',
+      language: 'es',
+      location: 'Guanajuato, Guanajuato, Mexico',
+    },
+    {
+      query: 'hotel malva',
+      targetPath: '/',
+      maxPosition: 20,
+      device: 'mobile',
+      country: 'MX',
+      language: 'es',
+      location: 'Guanajuato, Guanajuato, Mexico',
+    },
+    {
+      query: 'hoteles en guanajuato',
+      targetPath: '/',
+      maxPosition: 20,
       device: 'mobile',
       country: 'MX',
       language: 'es',
