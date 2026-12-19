@@ -29,7 +29,7 @@ export const casaMalvaConfig = {
       name: 'Inicio',
       path: '/',
       expectedTitle: 'Hotel en Guanajuato | Casa Malva – Sitio Oficial',
-      expectedH1: 'Casa Malva | Hotel en Guanajuato',
+      expectedH1: 'Hotel en Guanajuato',
       shouldBeIndexable: true,
     },
     {

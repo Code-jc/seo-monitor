@@ -1,3 +1,4 @@
+
 import { expect, test } from '@playwright/test';
 import { casaMalvaConfig } from '../config/sites/casa-malva';
 import {
@@ -21,13 +22,9 @@ test('Render Casa Malva visibility HTML', async ({ page }) => {
   const html = renderVisibilityHtml(report);
 
   expect(html).toContain('HOTEL CASA MALVA GUANAJUATO');
-
   expect(html).toContain('hotel casa malva guanajuato');
-
   expect(html).toContain('Mediciones válidas');
-
   expect(html).toContain('totales');
-
   expect(html).toContain('casa malva guanajuato');
   expect(html).toContain('#18');
   expect(html).toContain('#8');
@@ -202,17 +199,15 @@ test('Render unresolved visibility status', async ({ page }) => {
     'Posición no verificable',
   );
 
-  await expect(
-  page.locator('.summary-grid'),
-).toContainText('#8');
+  await expect(page.locator('.summary-grid')).toContainText('#8');
 
-await expect(
-  page.locator('.hero .status-warning'),
-).toContainText('Posición no verificable');
+  await expect(page.locator('.hero .status-warning')).toContainText(
+    'Posición no verificable',
+  );
 
-await expect(
-  page.locator('.hero .status-warning'),
-).toContainText('Se muestra la última medición válida disponible');
+  await expect(page.locator('.hero .status-warning')).toContainText(
+    'Se muestra la última medición válida disponible',
+  );
 });
 
 test('Show unresolved warning for keyword without losing last valid position', async ({
