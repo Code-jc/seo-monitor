@@ -28,3 +28,9 @@ service-account*.json
 # Operating systems and editors
 .DS_Store
 Thumbs.db
+
+/backups/
+/diagnostics/
+
+# Temporary SEO audit runtime state
+/.seo-runtime/
